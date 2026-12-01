@@ -1,0 +1,16 @@
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, copyFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+const files = readdirSync('bundle').filter(x => /^part-\d{3}\.txt$/.test(x)).sort();
+assert.equal(files.length, 17, 'Missing editor bundle chunk');
+files.forEach((f,i)=>assert.equal(f,'part-'+String(i).padStart(3,'0')+'.txt'));
+const js = files.map(f=>readFileSync('bundle/'+f,'utf8')).join('');
+assert.equal(js.length, 5897689, 'Bundle length mismatch');
+assert.ok(js.includes('/branding/logo.png') && !js.includes('https://www.khanbank.com/uploaded/images/2022/Oct/khanbank-en.png'));
+const html=readFileSync('index.html','utf8');
+assert.ok(html.includes('/branding/favicon.png') && html.includes('/flow-editor.js') && html.includes('/flow-editor.css'));
+for (const file of ['logo.png','favicon.png']) assert.equal(readFileSync('branding/'+file).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+rmSync('dist',{recursive:true,force:true});mkdirSync('dist/branding',{recursive:true});
+writeFileSync('dist/flow-editor.js',js);execFileSync(process.execPath,['--check','dist/flow-editor.js'],{stdio:'inherit'});
+for(const file of ['index.html','flow-editor.css','branding/logo.png','branding/favicon.png'])copyFileSync(file,'dist/'+file);
+console.log('Bundle integrity, JS syntax and branding asset checks passed.');
