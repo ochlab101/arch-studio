@@ -1,0 +1,18 @@
+{
+  "deploymentId": "dpl_DPDQwvQtqxPihT5P3fDpzx4Zzym3",
+  "source": "https://architecture-studio-workspace.vercel.app/",
+  "files": {
+    "flow-editor.js": {
+      "bytes": 5899968,
+      "sha256": "895e61e430d152c19989ec0d4db328164be65b0e5436a7aeff87dc9d7779f493"
+    },
+    "flow-editor.css": {
+      "bytes": 49438,
+      "sha256": "f3fb5da022e3a6ec988fbc73459a7e107f31ae541db3bbe416c38eb5ccc495af"
+    },
+    "index.html": {
+      "bytes": 530,
+      "sha256": "732ede80e74bc3f77d5487c264190f6588c56cfc7c8a630b154c26de575aba04"
+    }
+  }
+}

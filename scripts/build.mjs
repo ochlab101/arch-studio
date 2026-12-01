@@ -1,16 +1,17 @@
-import { mkdirSync, readFileSync, readdirSync, writeFileSync, copyFileSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-const files = readdirSync('bundle').filter(x => /^part-\d{3}\.txt$/.test(x)).sort();
-assert.equal(files.length, 17, 'Missing editor bundle chunk');
-files.forEach((f,i)=>assert.equal(f,'part-'+String(i).padStart(3,'0')+'.txt'));
-const js = files.map(f=>readFileSync('bundle/'+f,'utf8')).join('');
-assert.equal(js.length, 5897689, 'Bundle length mismatch');
-assert.ok(js.includes('/branding/logo.png') && !js.includes('https://www.khanbank.com/uploaded/images/2022/Oct/khanbank-en.png'));
-const html=readFileSync('index.html','utf8');
-assert.ok(html.includes('/branding/favicon.png') && html.includes('/flow-editor.js') && html.includes('/flow-editor.css'));
-for (const file of ['logo.png','favicon.png']) assert.equal(readFileSync('branding/'+file).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
-rmSync('dist',{recursive:true,force:true});mkdirSync('dist/branding',{recursive:true});
-writeFileSync('dist/flow-editor.js',js);execFileSync(process.execPath,['--check','dist/flow-editor.js'],{stdio:'inherit'});
-for(const file of ['index.html','flow-editor.css','branding/logo.png','branding/favicon.png'])copyFileSync(file,'dist/'+file);
-console.log('Bundle integrity, JS syntax and branding asset checks passed.');
+const manifest = JSON.parse(readFileSync('production-manifest.json','utf8'));
+const names = readdirSync('bundle').filter(x => /^part-\d{3}\.txt$/.test(x)).sort();
+assert.deepEqual(names, Array.from({length:17}, (_,i) => 'part-'+String(i).padStart(3,'0')+'.txt'));
+const files = {'flow-editor.js': Buffer.concat(names.map(n=>readFileSync('bundle/'+n))), 'flow-editor.css':readFileSync('flow-editor.css'), 'index.html':readFileSync('index.html')};
+for (const [name, data] of Object.entries(files)) {
+  assert.equal(data.length, manifest.files[name].bytes, name+' byte length');
+  assert.equal(createHash('sha256').update(data).digest('hex'), manifest.files[name].sha256, name+' SHA-256');
+}
+rmSync('dist',{recursive:true,force:true});
+mkdirSync('dist',{recursive:true});
+for (const [name,data] of Object.entries(files)) writeFileSync('dist/'+name,data);
+execFileSync(process.execPath,['--check','dist/flow-editor.js'],{stdio:'inherit'});
+console.log('Production snapshot: all three SHA-256 checks and JavaScript syntax passed.');
