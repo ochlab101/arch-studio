@@ -1,3 +1,11 @@
 dist/
 node_modules/
+public/data/technology-icons.json
+public/img/
 .vercel/
+.env
+.env.*
+!.env.example
+coverage/
+.DS_Store
+*.log
