@@ -1,12 +1,12 @@
 # Архитектурын студи — бүрэн offline Docker байршуулалт
 
-Энэ багц нь репод орсон production snapshot-ийг Node.js-ээр локал build хийж, Nginx-ээр статик сайтаар үйлчилнэ. Build нь npm package татахгүй. Runtime контейнерийг гадагш чиглэсэн сүлжээгүй Docker-ийн internal network-д ажиллуулна. Browser-оос хостын publish хийсэн порт руу хандана.
+Энэ багц нь репод орсон production snapshot-ийг Node.js-ээр локал build хийж, Nginx-ээр статик сайтаар үйлчилнэ. Build нь npm package татахгүй. Сайт runtime үед backend, database эсвэл гадаад service шаарддаггүй. Image-ийг урьдчилан багцалж, Docker image pull хийхгүйгээр offline хостод ажиллуулна.
 
 ## Шаардлагатай зүйлс
 
 - Build хийх компьютерт Docker Engine эсвэл Docker Desktop, Docker Buildx.
 - Offline хостод Docker Engine болон Docker Compose plugin v2.
-- Build компьютерт интернетээр base image татаж аваад, дараа нь image болон compose файлыг USB эсвэл зөвшөөрөгдсөн дамжуулалтын хэрэгслээр зөөх боломж.
+- Build компьютерт base image-үүдийг татах боломж; image болон compose файлыг USB эсвэл зөвшөөрөгдсөн дамжуулалтын хэрэгслээр зөөх боломж.
 - Build ба ажиллуулах CPU архитектур ижил байх. Ubuntu x86_64 серверт `linux/amd64` хэрэглэнэ.
 
 Offline серверт Git, Node.js, npm, интернет хэрэггүй.
@@ -49,7 +49,7 @@ docker compose up -d
 docker compose ps
 ```
 
-Алдаа байхгүй үед тухайн компьютер дээр `http://127.0.0.1:8080` нээнэ. `pull_policy: never` тохиргоо нь Compose-ийг image татахаас сэргийлнэ; `internal: true` нь контейнерийн сүлжээнээс гадагш маршрут үүсгэхгүй.
+Алдаа байхгүй үед тухайн компьютер дээр `http://127.0.0.1:8080` нээнэ. Compose нь `pull_policy: never` ашигладаг тул application image татахгүй. `internal: true` network ашиглахгүй: зарим Docker Engine-ийн хувилбарт internal-only network дээр port publish-ийн хүсэлт хадгалагддаг ч хостын порт бодитоор нээгддэггүй. Статик сайт интернет шаарддаггүй. Хост интернетэд холбогдсон хэвээр байх нөхцөлд контейнерийн egress-ийг тусад нь хязгаарлах бол хостын outbound firewall бодлого хэрэглэнэ; эсвэл хостыг air-gapped байлгана.
 
 Өөр компьютеруудаас LAN-аар нэвтрүүлэх шаардлагатай бол ажиллуулах хавтсанд `.env` үүсгээд хостын firewall-аар хязгаарласны дараа:
 
