@@ -11,4 +11,4 @@ docker buildx build --platform linux/amd64 --network=none --load --tag arch-stud
 docker compose up -d
 ```
 
-Then open `http://127.0.0.1:8080`. Compose uses an internal-only container network and does not pull an image at runtime. For transferring the image to a fully disconnected host, see [the offline Docker guide](docs/OFFLINE-DOCKER-MN.md).
+Then open `http://127.0.0.1:8080`. Compose never pulls the application image at runtime. The standard bridge network is used so Docker can publish the host port. The static site has no container-side service dependency; for strict no-egress operation, run it on an air-gapped host or apply the host's outbound firewall policy. For image transfer and disconnected deployment, see [the offline Docker guide](docs/OFFLINE-DOCKER-MN.md).
