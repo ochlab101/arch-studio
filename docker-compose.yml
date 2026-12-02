@@ -6,7 +6,7 @@ services:
     ports:
       - "${ARCH_STUDIO_BIND_ADDRESS:-127.0.0.1}:${ARCH_STUDIO_PORT:-8080}:8080"
     networks:
-      - isolated
+      - default
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 30s
@@ -20,6 +20,6 @@ services:
         max-file: "3"
 
 networks:
-  isolated:
-    name: arch-studio-isolated
-    internal: true
+  default:
+    name: arch-studio_default
+    driver: bridge
