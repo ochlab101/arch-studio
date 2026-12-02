@@ -6,7 +6,7 @@ ARG NGINX_IMAGE=nginx:alpine
 FROM ${NODE_IMAGE} AS build
 WORKDIR /src
 
-COPY package.json production-manifest.json index.html flow-editor.css ./
+COPY package.json production-manifest.json index.html flow-editor.css logo.webp favicon.webp ./
 COPY bundle/ ./bundle/
 COPY scripts/ ./scripts/
 
