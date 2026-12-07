@@ -20,35 +20,29 @@ npm run build
 
 Build нь Simple Icons сангийн офлайн каталогийг `public/data/technology-icons.json` файлд үүсгэнэ. Вэб апп icon сонгогчийг нээхэд энэ файлыг өөрийн nginx-ээс уншина; Интернет шаардахгүй.
 
-## Интернетгүй Docker host-д бэлтгэх
-
-Интернеттэй компьютер дээр дараахыг ажиллуулна:
+## Интернеттэй компьютерт image бэлтгэх
 
 ```sh
-npm ci
-npm test
-npm run build
-docker pull --platform linux/amd64 nginx:alpine
-docker save -o nginx-alpine-amd64.tar nginx:alpine
+docker buildx build --platform linux/amd64 --load --tag arch-studio:offline .
+docker save -o arch-studio-amd64.tar arch-studio:offline
+sha256sum arch-studio-amd64.tar > arch-studio-amd64.tar.sha256
 ```
 
-Энэ репозиторийн файлуудыг `dist/`-ийн хамт, мөн `nginx-alpine-amd64.tar` файлыг offline host руу хуулна. `dist/` нь Git-д хадгалагдахгүй тул зөөх архивт build үр дүнг тусгайлан оруулна.
+macOS дээр checksum үүсгэхдээ `shasum -a 256 arch-studio-amd64.tar > arch-studio-amd64.tar.sha256` ашиглаж болно.
 
-Offline host дээр:
+Offline серверт TAR, checksum болон docker-compose.yml файлыг хуулна.
 
 ```sh
-docker load -i nginx-alpine-amd64.tar
-docker buildx build --platform linux/amd64 --network=none --load --tag arch-studio:offline .
-docker compose up -d
+sha256sum -c arch-studio-amd64.tar.sha256
+docker load -i arch-studio-amd64.tar
+docker compose up -d --no-build --pull never
+docker compose ps
+curl -fsS http://127.0.0.1:8080/healthz
 ```
 
-Сайт `http://127.0.0.1:8080` дээр ажиллана. Хандалтыг LAN-д нээх шаардлагатай бол `ARCH_STUDIO_BIND_ADDRESS=0.0.0.0` тохируулж, host firewall дээр зөвшөөрсөн сүлжээний хандалтыг хязгаарлана.
+Шинэ clone-д dist/ байхгүй. Үндсэн Dockerfile нь npm ci, test, build ажиллуулдаг тул интернеттэй бэлтгэлийн орчинд ашиглана. Compose нь image татахгүй, build хийхгүй.
 
-Container зогсоох:
-
-```sh
-docker compose down
-```
+Сайт `http://127.0.0.1:8080` дээр ажиллана. LAN-д нээх бол `ARCH_STUDIO_BIND_ADDRESS` тохируулж firewall-аар хязгаарлана.
 
 ## Лого ба favicon
 

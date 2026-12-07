@@ -24,14 +24,23 @@ The build generates the complete Simple Icons catalog as a local JSON asset. The
 
 ## Docker (offline runtime)
 
-Build `dist/` first, then transfer the source tree including `dist/` and a preloaded `nginx:alpine` image to the disconnected host. The Dockerfile and Compose service do not install packages or access the network.
+Build from a fresh Git checkout on an Internet-connected computer with Docker:
 
 ```sh
-docker buildx build --platform linux/amd64 --network=none --load --tag arch-studio:offline .
-docker compose up -d
+docker buildx build --platform linux/amd64 --load --tag arch-studio:offline .
+docker save -o arch-studio-amd64.tar arch-studio:offline
 ```
 
-Open `http://127.0.0.1:8080`. Full transfer and offline build steps are in [docs/OFFLINE-DOCKER-MN.md](docs/OFFLINE-DOCKER-MN.md).
+Transfer the TAR and `docker-compose.yml` to the offline host, then:
+
+```sh
+docker load -i arch-studio-amd64.tar
+docker compose up -d --no-build --pull never
+docker compose ps
+curl -fsS http://127.0.0.1:8080/healthz
+```
+
+Compose never builds or pulls the image. The runtime contains only nginx and compiled assets. To build from already prepared `dist/` and a locally loaded nginx image, use `Dockerfile.offline` explicitly. A fresh Git checkout does not include `dist/`; the source build requires npm registry access or a complete dependency cache. See [offline instructions](docs/OFFLINE-DOCKER-MN.md).
 
 ## Structure
 

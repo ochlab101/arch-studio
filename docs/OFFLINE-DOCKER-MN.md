@@ -1,43 +1,50 @@
-# Бүрэн offline Docker build ба ажиллуулах заавар
+# Бүрэн offline Docker ажиллуулах заавар
 
-Агаарын завсартай сервер дээр `npm install`, Docker registry, CDN болон гадаад URL ашиглахгүй. Browser талын бүх JavaScript, CSS, icon catalog, лого, favicon нь локал build-д багтана. Compose нь контейнерт egress сүлжээ үүсгэхгүй.
+## Интернеттэй компьютерт image бэлтгэх
 
-## 1. Интернеттэй компьютерт бэлтгэх
+```sh
+docker buildx build --platform linux/amd64 --load --tag arch-studio:offline .
+docker save -o arch-studio-amd64.tar arch-studio:offline
+sha256sum arch-studio-amd64.tar > arch-studio-amd64.tar.sha256
+```
 
-Репозиторийг clone/update хийсний дараа Node.js 24 болон Docker ашиглана:
+macOS дээр checksum үүсгэхдээ `shasum -a 256 arch-studio-amd64.tar > arch-studio-amd64.tar.sha256` ашиглаж болно.
+
+Offline серверт TAR, checksum болон docker-compose.yml файлыг хуулна.
+
+```sh
+sha256sum -c arch-studio-amd64.tar.sha256
+docker load -i arch-studio-amd64.tar
+docker compose up -d --no-build --pull never
+docker compose ps
+curl -fsS http://127.0.0.1:8080/healthz
+```
+
+Шинэ clone-д dist/ байхгүй. Үндсэн Dockerfile нь npm ci, test, build ажиллуулдаг тул интернеттэй бэлтгэлийн орчинд ашиглана. Compose нь image татахгүй, build хийхгүй.
+
+
+## Альтернатив: бэлэн dist/ ашиглан offline build
+
+Интернеттэй компьютерт Node.js 24 болон npm ашиглан:
 
 ```sh
 npm ci
 npm test
-npm run format:check
-npm audit --audit-level=low
 npm run build
-```
-
-Зорилтот серверийн архитектуртай ижил `nginx:alpine` image-г татаж архивлана. x86-64 серверт:
-
-```sh
 docker pull --platform linux/amd64 nginx:alpine
 docker save -o nginx-alpine-amd64.tar nginx:alpine
 ```
 
-Offline host руу дараахыг хуулна:
-
-- репозиторийн source tree
-- `npm run build`-ийн үүсгэсэн `dist/` directory
-- `nginx-alpine-amd64.tar`
-
-Анхаарах нь: `.gitignore`-оос шалтгаалан `dist/` энгийн Git checkout-д байхгүй. Хуулах archive-д `dist/` заавал багтсан эсэхийг шалгана.
-
-## 2. Offline серверт image build хийх
+Source tree, dist/, nginx TAR-ийг offline серверт хуулна. dist/ нь Git-д хадгалагдахгүй.
 
 ```sh
 docker load -i nginx-alpine-amd64.tar
-docker buildx build --platform linux/amd64 --network=none --load --tag arch-studio:offline .
-docker compose up -d
+test -s dist/index.html
+docker buildx build --platform linux/amd64 --network=none --load -f Dockerfile.offline --tag arch-studio:offline .
+docker compose up -d --no-build --pull never
 ```
 
-`docker-compose.yml` доторх build network `none`, мөн Compose isolated internal network ашигладаг тул build ба ажиллах контейнер Интернэтэд холбогдохгүй. Nginx-ийн локал health check `/healthz`-г шалгана.
+Default docker driver болон локал base image ашиглана. --network=none нь RUN алхмын сүлжээг хаадаг боловч registry metadata lookup-ийг хориглодоггүй. Бүрэн air-gap орчинд бэлэн application image зөөх үндсэн аргыг сонгоно.
 
 Browser-оос `http://127.0.0.1:8080` руу орно. Docker host өөр компьютерээс хандах шаардлагатай бол `.env` үүсгээд зөвшөөрсөн хаягт bind хийнэ:
 
@@ -59,8 +66,9 @@ docker compose down
 
 ## Аюулгүй ажиллагааны тэмдэглэл
 
-- Серверийн build/runtime-д npm package татахгүй.
+- Offline серверийн runtime-д npm package татахгүй.
 - Контейнер дотор CDN, web font, remote icon URL ашиглахгүй.
 - Docker image pull хийх алхам зөвхөн интернеттэй бэлтгэлийн компьютерт хийгдэнэ.
 - Logo болон favicon-ийг [img/](../img/) доторх PNG файлуудаар build-д оруулна.
 - Compose-ийн internal network нь контейнерээс гадагш холболт хийхийг хориглоно; host-ийн зарласан порт руу client хандах боломжтой.
+

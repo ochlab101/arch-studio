@@ -1,8 +1,5 @@
 services:
   arch-studio:
-    build:
-      context: .
-      network: none
     image: arch-studio:offline
     pull_policy: never
     restart: unless-stopped
