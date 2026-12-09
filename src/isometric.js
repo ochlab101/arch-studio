@@ -33,7 +33,10 @@ export function glyph(kind, accent, iconUrl) {
     /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(iconUrl)
       ? iconUrl
       : "";
-  if (safeIcon) kind = "server";
+  const brand = (x, y, size) =>
+    safeIcon
+      ? `<image href="${safeIcon}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>`
+      : "";
   const original = palettes[kind] || palettes.framework;
   const c = accent
       ? [
@@ -49,7 +52,7 @@ export function glyph(kind, accent, iconUrl) {
       kind === "bot"
         ? `<rect x="69" y="48" width="42" height="39" rx="9" fill="#a9d9e8" stroke="#34312d" stroke-width="2"/><path d="M90 48v-9m-9 25h1m16 0h1m-15 12h12" fill="none" stroke="#34312d" stroke-width="3" stroke-linecap="round"/><circle cx="90" cy="36" r="3" fill="#dc7555"/>`
         : `<path d="M62 96v-20q0-28 28-28t28 28v20z" fill="#514f5b" stroke="#34312d" stroke-width="2"/><path d="M74 76q0-18 16-18t16 18v11H74z" fill="#efcbb2"/><path d="M78 76h8m8 0h8" stroke="#222" stroke-width="3"/>`;
-    return `<svg class="st-iso" viewBox="0 0 180 150" aria-hidden="true">${base}${figure}</svg>`;
+    return `<svg class="st-iso" viewBox="0 0 180 150" aria-hidden="true">${base}${figure}${brand(116, 22, 28)}</svg>`;
   }
   if (kind === "people" || kind === "client") {
     const person = (x, y, color) =>
@@ -69,10 +72,10 @@ export function glyph(kind, accent, iconUrl) {
             .map((v) => person(...v))
             .join("")
         : person(0, 79, "#b8d6e8");
-    return `<svg class="st-iso" viewBox="0 0 180 150" aria-hidden="true">${base}<g transform="translate(90 0)">${people}</g></svg>`;
+    return `<svg class="st-iso" viewBox="0 0 180 150" aria-hidden="true">${base}<g transform="translate(90 0)">${people}</g>${brand(116, 22, 28)}</svg>`;
   }
   if (kind === "database")
-    return `<svg class="st-iso" viewBox="0 0 180 150" aria-hidden="true">${base}<path d="M52 35v55c0 22 76 22 76 0V35" fill="${c[0]}" stroke="#37332f" stroke-width="2.2"/><ellipse cx="90" cy="35" rx="38" ry="17" fill="${c[2]}" stroke="#37332f" stroke-width="2.2"/><path d="M52 54c0 22 76 22 76 0 M52 72c0 22 76 22 76 0" fill="none" stroke="#786e87" stroke-width="1.5"/></svg>`;
-  const box = `<path d="M31 52q0-6 6-9l45-23q8-4 16 0l45 23q6 3 6 9v42q0 6-6 9l-45 23q-8 4-16 0l-45-23q-6-3-6-9z" fill="${c[1]}" stroke="#37332f" stroke-width="2.2"/><path d="M31 52l59 30v46q-4 0-8-2l-45-23q-6-3-6-9z" fill="${c[0]}" stroke="#37332f" stroke-width="2"/><path d="M149 52L90 82v46q4 0 8-2l45-23q6-3 6-9z" fill="${c[1]}" stroke="#37332f" stroke-width="2"/><path d="M37 43L82 20q8-4 16 0l45 23q12 6 0 12L98 78q-8 4-16 0L37 55q-12-6 0-12z" fill="${c[2]}" stroke="#37332f" stroke-width="2.2"/>${safeIcon ? `<image href="${safeIcon}" x="72" y="30" width="36" height="36" preserveAspectRatio="xMidYMid meet"/>` : `<g transform="translate(90 48)" fill="none" stroke="#33322f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${icon}</g>`}`;
+    return `<svg class="st-iso" viewBox="0 0 180 150" aria-hidden="true">${base}<path d="M52 35v55c0 22 76 22 76 0V35" fill="${c[0]}" stroke="#37332f" stroke-width="2.2"/><ellipse cx="90" cy="35" rx="38" ry="17" fill="${c[2]}" stroke="#37332f" stroke-width="2.2"/><path d="M52 54c0 22 76 22 76 0 M52 72c0 22 76 22 76 0" fill="none" stroke="#786e87" stroke-width="1.5"/>${brand(72, 47, 36)}</svg>`;
+  const box = `<path d="M31 52q0-6 6-9l45-23q8-4 16 0l45 23q6 3 6 9v42q0 6-6 9l-45 23q-8 4-16 0l-45-23q-6-3-6-9z" fill="${c[1]}" stroke="#37332f" stroke-width="2.2"/><path d="M31 52l59 30v46q-4 0-8-2l-45-23q-6-3-6-9z" fill="${c[0]}" stroke="#37332f" stroke-width="2"/><path d="M149 52L90 82v46q4 0 8-2l45-23q6-3 6-9z" fill="${c[1]}" stroke="#37332f" stroke-width="2"/><path d="M37 43L82 20q8-4 16 0l45 23q12 6 0 12L98 78q-8 4-16 0L37 55q-12-6 0-12z" fill="${c[2]}" stroke="#37332f" stroke-width="2.2"/>${safeIcon ? brand(72, 30, 36) : `<g transform="translate(90 48)" fill="none" stroke="#33322f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${icon}</g>`}`;
   return `<svg class="st-iso" viewBox="0 0 180 150" aria-hidden="true">${base}${box}</svg>`;
 }
