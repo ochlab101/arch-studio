@@ -1,5 +1,9 @@
 # Release notes
 
+## 2.4.2 — 2026.12.09
+
+- HTTP health endpoint standardized to `/health`; Docker, CI and deployment documentation updated.
+
 ## 2.4.1 — 2026.12.09
 
 - Database болон тусгай component-ийн technology icon солиход үндсэн дүрс хадгалагдана.

@@ -88,10 +88,10 @@ jobs:
           docker run -d --name arch-smoke --network none arch-studio:$VERSION
           trap 'docker rm -f arch-smoke >/dev/null' EXIT
           for i in $(seq 1 30); do
-            if docker exec arch-smoke wget -q -O /dev/null http://127.0.0.1:8080/healthz; then break; fi
+            if docker exec arch-smoke wget -q -O /dev/null http://127.0.0.1:8080/health; then break; fi
             sleep 1
           done
-          docker exec arch-smoke wget -q -O /dev/null http://127.0.0.1:8080/healthz
+          docker exec arch-smoke wget -q -O /dev/null http://127.0.0.1:8080/health
           docker exec arch-smoke wget -q -O /dev/null http://127.0.0.1:8080/
       - name: Package release
         shell: bash

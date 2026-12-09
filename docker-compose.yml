@@ -1,6 +1,6 @@
 services:
   arch-studio:
-    image: arch-studio:${ARCH_STUDIO_VERSION:-2.4.1}
+    image: arch-studio:${ARCH_STUDIO_VERSION:-2.4.2}
     pull_policy: never
     restart: unless-stopped
     ports:
@@ -15,7 +15,7 @@ services:
           "-q",
           "-O",
           "/dev/null",
-          "http://127.0.0.1:8080/healthz",
+          "http://127.0.0.1:8080/health",
         ]
       interval: 30s
       timeout: 3s

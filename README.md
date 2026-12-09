@@ -4,9 +4,9 @@ Browser-based architecture diagram editor. Projects and workspace settings stay 
 
 ## Versioning
 
-`MAJOR.MINOR.PATCH` (Semantic Versioning): MAJOR — нийцгүй өөрчлөлт, MINOR — шинэ боломж, PATCH — алдаа засвар. Одоогийн хувилбар: **2.4.1**.
+`MAJOR.MINOR.PATCH` (Semantic Versioning): MAJOR — нийцгүй өөрчлөлт, MINOR — шинэ боломж, PATCH — алдаа засвар. Одоогийн хувилбар: **2.4.2**.
 
-`package.json`, `package-lock.json` болон Compose-ийн default version-ийг хамтад нь шинэчилнэ. Git tag/release нь `v2.4.1`, Docker image нь `arch-studio:2.4.1`. Нэг version-д нэг release; өмнөх release-ийг overwrite хийхгүй. Source code-ийн өөрчлөлтийг нийтлэхдээ version нэмнэ.
+`package.json`, `package-lock.json` болон Compose-ийн default version-ийг хамтад нь шинэчилнэ. Git tag/release нь `v2.4.2`, Docker image нь `arch-studio:2.4.2`. Нэг version-д нэг release; өмнөх release-ийг overwrite хийхгүй. Source code-ийн өөрчлөлтийг нийтлэхдээ version нэмнэ.
 
 ## Development
 
@@ -39,17 +39,17 @@ GitHub Actions нь Linux AMD64 (x86_64) зориулалттай npm dependency
 - Linux x86_64 host, Docker Engine болон Docker Compose v2.
 - macOS/Windows дээр Docker Desktop ашиглаж болно. ARM64 төхөөрөмж дээр AMD64 emulation шаардлагатай; native ARM64 release биш.
 - Release файлуудыг GitHub-д хандах боломжтой төхөөрөмжөөс татаж offline host руу зөөнө.
-- Бүх файлыг нэг release-ээс авна. Доорх жишээ v2.4.1-д зориулсан.
+- Бүх файлыг нэг release-ээс авна. Доорх жишээ v2.4.2-д зориулсан.
 
 ### Release assets
 
 | Файл | Зориулалт |
 | --- | --- |
-| `arch-studio-v2.4.1-docker-amd64.tar.gz` | Бэлэн runtime image |
+| `arch-studio-v2.4.2-docker-amd64.tar.gz` | Бэлэн runtime image |
 | `docker-compose.yml` | Runtime deployment |
-| `arch-studio-v2.4.1-source-linux-amd64.zip` | Source code, offline Dockerfile, npm cache |
-| `arch-studio-v2.4.1-base-images-amd64.tar.gz` | Node.js, nginx base images |
-| `arch-studio-v2.4.1-npm-cache.tar.gz` | Тусдаа Linux AMD64 Alpine npm cache |
+| `arch-studio-v2.4.2-source-linux-amd64.zip` | Source code, offline Dockerfile, npm cache |
+| `arch-studio-v2.4.2-base-images-amd64.tar.gz` | Node.js, nginx base images |
+| `arch-studio-v2.4.2-npm-cache.tar.gz` | Тусдаа Linux AMD64 Alpine npm cache |
 | `SHA256SUMS.txt` | Release файлуудын SHA-256 |
 | `sbom.cdx.json` | CycloneDX npm dependency inventory |
 | `npm-audit.json` | Release үеийн npm vulnerability audit |
@@ -62,14 +62,16 @@ Release-ээс Docker image, Compose файл, SHA256SUMS.txt болон аюу�
 ```sh
 cd /path/to/release
 sha256sum --check --ignore-missing SHA256SUMS.txt
-docker load -i arch-studio-v2.4.1-docker-amd64.tar.gz
-docker image inspect arch-studio:2.4.1 --format '{{.Os}}/{{.Architecture}}'
+docker load -i arch-studio-v2.4.2-docker-amd64.tar.gz
+docker image inspect arch-studio:2.4.2 --format '{{.Os}}/{{.Architecture}}'
 docker compose up -d --no-build --pull never
 docker compose ps
-curl -fsS http://127.0.0.1:8080/healthz
+curl -fsS http://127.0.0.1:8080/health
 ```
 
 Browser: http://127.0.0.1:8080
+
+Health endpoint: `/health` (HTTP 200 when nginx can serve the endpoint). This is a runtime liveness check, not a full browser functionality test.
 
 Checksum шалгалтаар татсан файл бүр OK байх ёстой. Бүх asset татсан бол `sha256sum -c SHA256SUMS.txt` ашиглана. macOS дээр GNU coreutils байхгүй бол `shasum -a 256` ашиглан татсан файлын хэшийг manifest-тэй тулгана. Checksum алдаатай бол image load хийхгүй.
 
@@ -82,13 +84,13 @@ Release-ээс source ZIP, base images archive болон SHA256SUMS.txt тат�
 ```sh
 cd /path/to/release
 sha256sum --check --ignore-missing SHA256SUMS.txt
-docker load -i arch-studio-v2.4.1-base-images-amd64.tar.gz
-unzip arch-studio-v2.4.1-source-linux-amd64.zip
+docker load -i arch-studio-v2.4.2-base-images-amd64.tar.gz
+unzip arch-studio-v2.4.2-source-linux-amd64.zip
 cd arch-studio
-docker build --network none --platform linux/amd64 -t arch-studio:2.4.1 .
+docker build --network none --platform linux/amd64 -t arch-studio:2.4.2 .
 docker compose up -d --no-build --pull never
 docker compose ps
-curl -fsS http://127.0.0.1:8080/healthz
+curl -fsS http://127.0.0.1:8080/health
 ```
 
 Release ZIP-ийн Dockerfile нь `npm ci --offline --cache /opt/npm-cache --no-audit --no-fund` ашигладаг. Build үед unit test болон Vite build ажиллана. GitHub-ийн автоматаар үүсгэсэн Source code (zip) нь source ZIP биш.
@@ -101,7 +103,7 @@ Docker-ийн default local builder ашиглана. Base image-үүд builder-
 
 ```sh
 mkdir -p vendor
-tar -xzf /path/to/release/arch-studio-v2.4.1-npm-cache.tar.gz -C vendor
+tar -xzf /path/to/release/arch-studio-v2.4.2-npm-cache.tar.gz -C vendor
 npm ci --offline --cache vendor/npm-cache --no-audit --no-fund
 npm test
 npm run build
@@ -115,7 +117,7 @@ npm run build
 
 ```sh
 ARCH_STUDIO_PORT=8081 docker compose up -d --no-build --pull never
-curl -fsS http://127.0.0.1:8081/healthz
+curl -fsS http://127.0.0.1:8081/health
 ```
 
 Алсын хандалт шаардлагатай бол байгууллагын TLS reverse proxy, authentication болон firewall policy-г тохируулсны дараа bind address-ийг өөрчилнө. Анхдагч Compose нь internal network ашигладаг.
@@ -136,7 +138,7 @@ ARCH_STUDIO_VERSION=NEW docker compose up -d --no-build --pull never --force-rec
 `vNEW` болон `NEW`-г татсан бодит хувилбараар солино. Шинэ release-ийн Compose файлыг ашиглах эсвэл ARCH_STUDIO_VERSION утгыг .env файлд хадгална. Rollback:
 
 ```sh
-ARCH_STUDIO_VERSION=2.4.1 docker compose up -d --no-build --pull never --force-recreate
+ARCH_STUDIO_VERSION=2.4.2 docker compose up -d --no-build --pull never --force-recreate
 ```
 
 Workspace нь browser storage-д хадгалагддаг. URL, hostname эсвэл port өөрчлөгдвөл browser origin өөрчлөгдөж өмнөх workspace харагдахгүй байж болно.
@@ -146,7 +148,7 @@ Workspace нь browser storage-д хадгалагддаг. URL, hostname эсв
 - `npm-audit.json` болон `sbom.cdx.json`-ийг production deployment-ийн өмнө шалгана. Workflow success нь эмзэг байдал огт байхгүй гэсэн баталгаа биш; npm audit нь base OS image-ийн CVE-г бүрэн хамрахгүй.
 - `ENOTCACHED`: буруу release/cache эсвэл платформ ашигласан эсэхийг шалгана. Source ZIP-ийг дахин татаж checksum шалгана.
 - `exec format error`: AMD64 architecture эсвэл emulation тохиргоог шалгана.
-- `image not found`: `docker load` амжилттай болсон эсэх болон `arch-studio:2.4.1` tag-ийг шалгана.
+- `image not found`: `docker load` амжилттай болсон эсэх болон `arch-studio:2.4.2` tag-ийг шалгана.
 - Healthcheck алдаа: `docker compose ps`, `docker compose logs --tail=100 arch-studio` ашиглана.
 
 ### Шинэ release үүсгэх
@@ -158,8 +160,8 @@ Workspace нь browser storage-д хадгалагддаг. URL, hostname эсв
 Build from a fresh Git checkout on an Internet-connected computer with Docker:
 
 ```sh
-docker buildx build --platform linux/amd64 --load --tag arch-studio:2.4.1 .
-docker save -o arch-studio-amd64.tar arch-studio:2.4.1
+docker buildx build --platform linux/amd64 --load --tag arch-studio:2.4.2 .
+docker save -o arch-studio-amd64.tar arch-studio:2.4.2
 ```
 
 Transfer the TAR and `docker-compose.yml` to the offline host, then:
@@ -168,7 +170,7 @@ Transfer the TAR and `docker-compose.yml` to the offline host, then:
 docker load -i arch-studio-amd64.tar
 docker compose up -d --no-build --pull never
 docker compose ps
-curl -fsS http://127.0.0.1:8080/healthz
+curl -fsS http://127.0.0.1:8080/health
 ```
 
 Compose never builds or pulls the image. The runtime contains only nginx and compiled assets. To build from already prepared `dist/` and a locally loaded nginx image, use `Dockerfile.runtime` explicitly. A fresh Git checkout does not include `dist/`; the source build requires npm registry access or a complete dependency cache. See [offline instructions](docs/DOCKER-MN.md).
