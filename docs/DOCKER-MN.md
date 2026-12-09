@@ -5,18 +5,18 @@
 ## Интернеттэй компьютерт image бэлтгэх
 
 ```sh
-docker buildx build --platform linux/amd64 --load --tag arch-studio:2.4.2 .
-docker save -o arch-studio-v2.4.2-amd64.tar arch-studio:2.4.2
-sha256sum arch-studio-v2.4.2-amd64.tar > arch-studio-v2.4.2-amd64.tar.sha256
+docker buildx build --platform linux/amd64 --load --tag arch-studio:2.4.3 .
+docker save -o arch-studio-v2.4.3-amd64.tar arch-studio:2.4.3
+sha256sum arch-studio-v2.4.3-amd64.tar > arch-studio-v2.4.3-amd64.tar.sha256
 ```
 
-macOS дээр checksum үүсгэхдээ `shasum -a 256 arch-studio-v2.4.2-amd64.tar > arch-studio-v2.4.2-amd64.tar.sha256` ашиглаж болно.
+macOS дээр checksum үүсгэхдээ `shasum -a 256 arch-studio-v2.4.3-amd64.tar > arch-studio-v2.4.3-amd64.tar.sha256` ашиглаж болно.
 
 Offline серверт TAR, checksum болон docker-compose.yml файлыг хуулна.
 
 ```sh
-sha256sum -c arch-studio-v2.4.2-amd64.tar.sha256
-docker load -i arch-studio-v2.4.2-amd64.tar
+sha256sum -c arch-studio-v2.4.3-amd64.tar.sha256
+docker load -i arch-studio-v2.4.3-amd64.tar
 docker compose up -d --no-build --pull never
 docker compose ps
 curl -fsS http://127.0.0.1:8080/health
@@ -42,7 +42,7 @@ Source tree, dist/, nginx TAR-ийг offline серверт хуулна. dist/ 
 ```sh
 docker load -i nginx-alpine-amd64.tar
 test -s dist/index.html
-docker buildx build --platform linux/amd64 --network=none --load -f Dockerfile.runtime --tag arch-studio:2.4.2 .
+docker buildx build --platform linux/amd64 --network=none --load -f Dockerfile.runtime --tag arch-studio:2.4.3 .
 docker compose up -d --no-build --pull never
 ```
 

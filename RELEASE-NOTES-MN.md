@@ -1,5 +1,11 @@
 # Release notes
 
+## 2.4.3 — 2026.12.09
+
+- Database technology logo is centered on the cylinder top.
+- Removed the header wordmark; project Delete uses a trash icon.
+- Documented version upgrade and rollback from 2.4.2 to 2.4.3.
+
 ## 2.4.2 — 2026.12.09
 
 - HTTP health endpoint standardized to `/health`; Docker, CI and deployment documentation updated.

@@ -2832,7 +2832,6 @@ function FlowStudio() {
               src={brandLogo || "/img/logo.png"}
               alt="Architect Studio logo"
             />
-            <span className="brand-wordmark">ARCHITECT STUDIO</span>
           </div>
           <button
             className="toolbar-button"
@@ -2882,7 +2881,7 @@ function FlowStudio() {
                   onClick={() => setDeleteProjectOpen(true)}
                   disabled={!projectId}
                 >
-                  Delete project
+                  <Trash2 size={14} /> Delete
                 </button>
               </div>
             </details>
@@ -4548,7 +4547,7 @@ function FlowStudio() {
                   Cancel
                 </button>
                 <button className="button danger-light" onClick={deleteProject}>
-                  Delete project
+                  <Trash2 size={14} /> Delete
                 </button>
               </>
             }

@@ -2366,13 +2366,6 @@ textarea::placeholder {
 .night-mode .page-context-menu button {
   color: #fff;
 }
-.brand-wordmark {
-  font-size: 12px;
-  font-weight: 850;
-  letter-spacing: 0.06em;
-  color: #30445d;
-  white-space: nowrap;
-}
 .settings-logo-preview {
   display: block;
   max-width: 180px;

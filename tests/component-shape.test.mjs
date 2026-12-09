@@ -30,8 +30,11 @@ test("renamed database keeps cylinder when technology icon changes", () => {
     const svg = glyph(componentShape(data), undefined, iconUrl);
     assert.match(svg, /<ellipse cx="90" cy="35" rx="38"/);
     assert.doesNotMatch(svg, /M31 52/);
-    if (iconUrl) assert.ok(svg.includes(`href="${iconUrl}"`));
-    else assert.doesNotMatch(svg, /<image /);
+    if (iconUrl) {
+      assert.ok(svg.includes(`href="${iconUrl}"`));
+      assert.match(svg, /x="76" y="21" width="28" height="28"/);
+      assert.doesNotMatch(svg, /x="72" y="47"/);
+    } else assert.doesNotMatch(svg, /<image /);
   }
 });
 
