@@ -1,0 +1,96 @@
+name: Offline release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/offline-release.yml'
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare offline dependencies and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p vendor/npm-cache release
+          docker pull --platform linux/amd64 node:24-alpine
+          docker pull --platform linux/amd64 nginx:alpine
+          docker run --rm --platform linux/amd64 -v "$PWD:/app" -w /app node:24-alpine sh -ec '
+            npm ci --cache vendor/npm-cache --no-audit --no-fund
+            npm sbom --sbom-format cyclonedx > release/sbom.cdx.json
+            npm audit --json > release/npm-audit.json || true
+            node -e "const a=JSON.parse(require(\"fs\").readFileSync(\"release/npm-audit.json\")); if (!a.metadata || a.error) process.exit(1)"
+            rm -rf node_modules vendor/npm-cache/_logs
+          '
+      - name: Build and verify without network
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --platform linux/amd64 -v "$PWD:/app" -w /app node:24-alpine sh -ec '
+            npm ci --offline --cache vendor/npm-cache --no-audit --no-fund
+            npm test
+            npm run build
+            test -s dist/index.html
+            rm -rf node_modules dist vendor/npm-cache/_logs
+          '
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('Dockerfile')
+          s = p.read_text()
+          assert 'RUN npm ci\n' in s
+          p.write_text(s.replace('RUN npm ci\n', 'COPY vendor/npm-cache/ /opt/npm-cache/\nRUN npm ci --offline --cache /opt/npm-cache --no-audit --no-fund\n'))
+          PY
+          docker build --network none --platform linux/amd64 -t arch-studio:offline .
+          docker run -d --name arch-smoke --network none arch-studio:offline
+          trap 'docker rm -f arch-smoke >/dev/null' EXIT
+          for i in $(seq 1 30); do
+            if docker exec arch-smoke wget -q -O /dev/null http://127.0.0.1:8080/healthz; then break; fi
+            sleep 1
+          done
+          docker exec arch-smoke wget -q -O /dev/null http://127.0.0.1:8080/healthz
+          docker exec arch-smoke wget -q -O /dev/null http://127.0.0.1:8080/
+      - name: Package release
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(docker run --rm --network none -v "$PWD:/app:ro" -w /app node:24-alpine node -p 'require("./package.json").version')
+          prefix="arch-studio-v$version"
+          tag="v$version-offline-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          docker save arch-studio:offline | gzip > "release/$prefix-docker-amd64.tar.gz"
+          docker save node:24-alpine nginx:alpine | gzip > "release/$prefix-base-images-amd64.tar.gz"
+          tar -czf "release/$prefix-npm-cache.tar.gz" -C vendor npm-cache
+          mkdir -p /tmp/offline-package/arch-studio
+          git archive HEAD | tar -x -C /tmp/offline-package/arch-studio
+          cp Dockerfile /tmp/offline-package/arch-studio/
+          cp -a vendor /tmp/offline-package/arch-studio/
+          cp docker-compose.yml release/
+          cat > release/INSTALL-OFFLINE-MN.md <<'EOF'
+          # Offline суулгах
+          SHA256SUMS.txt шалгах: sha256sum -c SHA256SUMS.txt
+          Бэлэн image: docker load -i arch-studio-*-docker-amd64.tar.gz
+          Compose: docker compose up -d --no-build --pull never
+          Source build: offline ZIP задлаад arch-studio хавтас руу орно.
+          Base image: docker load -i /path/to/arch-studio-*-base-images-amd64.tar.gz
+          Build: docker build --network none --platform linux/amd64 -t arch-studio:offline .
+          Start: docker compose up -d --no-build --pull never
+          URL: http://127.0.0.1:8080
+          EOF
+          cp release/INSTALL-OFFLINE-MN.md /tmp/offline-package/arch-studio/
+          (cd /tmp/offline-package && zip -qr "$GITHUB_WORKSPACE/release/$prefix-offline-linux-amd64.zip" arch-studio)
+          (cd release && sha256sum * > SHA256SUMS.txt)
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$RELEASE_TAG" release/* --target "$GITHUB_SHA" --title "Architecture Studio $RELEASE_TAG" --notes "Linux AMD64 offline source, npm cache, base images and tested Docker image. Review the included npm audit report before deployment."
