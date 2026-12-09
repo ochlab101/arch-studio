@@ -15,13 +15,16 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-          fetch-depth: 1
-          persist-credentials: false
-      - name: Record checked out source
-        run: echo "SOURCE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Checkout SHA-256 repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "SOURCE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Prepare offline dependencies and audit
         shell: bash
         run: |
@@ -99,4 +102,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$RELEASE_TAG" release/* --target "$SOURCE_COMMIT" --title "Architecture Studio $RELEASE_TAG" --notes "Linux AMD64 offline source, npm cache, base images and tested Docker image. Review the included npm audit report before deployment."
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" release/* --target "$SOURCE_COMMIT" --title "Architecture Studio $RELEASE_TAG" --notes "Linux AMD64 offline source, npm cache, base images and tested Docker image. Review the included npm audit report before deployment."
