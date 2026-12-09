@@ -1,18 +1,14 @@
-name: Offline release
+name: Release
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/offline-release.yml'
-      - 'src/**'
-      - 'tests/**'
-      - 'package*.json'
-      - 'Dockerfile'
-      - 'scripts/**'
-      - 'docker/**'
-      - 'docker-compose.yml'
-    tags: ['v[0-9]*']
+      - 'package.json'
+      - '.github/workflows/release.yml'
+concurrency:
+  group: versioned-release
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -32,7 +28,29 @@ jobs:
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           echo "SOURCE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-      - name: Prepare offline dependencies and audit
+      - name: Validate release version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+          p = json.loads(Path('package.json').read_text())
+          l = json.loads(Path('package-lock.json').read_text())
+          v = p['version']
+          assert re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)', v)
+          assert l['version'] == l['packages']['']['version'] == v
+          assert 'arch-studio:${ARCH_STUDIO_VERSION:-' + v + '}' in Path('docker-compose.yml').read_text()
+          PY
+          version=$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=v$version" >> "$GITHUB_ENV"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; increment package version before publishing."
+            exit 1
+          fi
+      - name: Prepare dependencies and audit
         shell: bash
         run: |
           set -euo pipefail
@@ -66,8 +84,8 @@ jobs:
           assert 'RUN npm ci\n' in s
           p.write_text(s.replace('RUN npm ci\n', 'COPY vendor/npm-cache/ /opt/npm-cache/\nRUN npm ci --offline --cache /opt/npm-cache --no-audit --no-fund\n'))
           PY
-          docker build --network none --platform linux/amd64 -t arch-studio:offline .
-          docker run -d --name arch-smoke --network none arch-studio:offline
+          docker build --network none --platform linux/amd64 -t arch-studio:$VERSION .
+          docker run -d --name arch-smoke --network none arch-studio:$VERSION
           trap 'docker rm -f arch-smoke >/dev/null' EXIT
           for i in $(seq 1 30); do
             if docker exec arch-smoke wget -q -O /dev/null http://127.0.0.1:8080/healthz; then break; fi
@@ -79,11 +97,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version=$(docker run --rm --network none -v "$PWD:/app:ro" -w /app node:24-alpine node -p 'require("./package.json").version')
-          prefix="arch-studio-v$version"
-          tag="v$version-offline-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
-          docker save arch-studio:offline | gzip > "release/$prefix-docker-amd64.tar.gz"
+          prefix="arch-studio-v$VERSION"
+          docker save "arch-studio:$VERSION" | gzip > "release/$prefix-docker-amd64.tar.gz"
           docker save node:24-alpine nginx:alpine | gzip > "release/$prefix-base-images-amd64.tar.gz"
           tar -czf "release/$prefix-npm-cache.tar.gz" -C vendor npm-cache
           mkdir -p /tmp/offline-package/arch-studio
@@ -91,22 +106,11 @@ jobs:
           cp Dockerfile /tmp/offline-package/arch-studio/
           cp -a vendor /tmp/offline-package/arch-studio/
           cp docker-compose.yml release/
-          cat > release/INSTALL-OFFLINE-MN.md <<'EOF'
-          # Offline суулгах
-          SHA256SUMS.txt шалгах: sha256sum -c SHA256SUMS.txt
-          Бэлэн image: docker load -i arch-studio-*-docker-amd64.tar.gz
-          Compose: docker compose up -d --no-build --pull never
-          Source build: offline ZIP задлаад arch-studio хавтас руу орно.
-          Base image: docker load -i /path/to/arch-studio-*-base-images-amd64.tar.gz
-          Build: docker build --network none --platform linux/amd64 -t arch-studio:offline .
-          Start: docker compose up -d --no-build --pull never
-          URL: http://127.0.0.1:8080
-          EOF
-          cp release/INSTALL-OFFLINE-MN.md /tmp/offline-package/arch-studio/
-          (cd /tmp/offline-package && zip -qr "$GITHUB_WORKSPACE/release/$prefix-offline-linux-amd64.zip" arch-studio)
+          cp INSTALL-MN.md release/
+          (cd /tmp/offline-package && zip -qr "$GITHUB_WORKSPACE/release/$prefix-source-linux-amd64.zip" arch-studio)
           (cd release && sha256sum * > SHA256SUMS.txt)
       - name: Publish verified release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" release/* --target "$SOURCE_COMMIT" --title "Architecture Studio $RELEASE_TAG" --notes "Linux AMD64 offline source, npm cache, base images and tested Docker image. Review the included npm audit report before deployment."
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" release/* --target "$SOURCE_COMMIT" --title "Architecture Studio $RELEASE_TAG" --latest --notes "Linux AMD64 source, npm cache, base images and tested Docker image. Review the included npm audit report before deployment."

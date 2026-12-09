@@ -1,20 +1,22 @@
-# Бүрэн offline Docker ажиллуулах заавар
+# Docker ажиллуулах заавар
+
+Үндсэн арга: [Release суулгах заавар](../README.md). Доорх нь гараар image бэлтгэх нэмэлт хувилбар.
 
 ## Интернеттэй компьютерт image бэлтгэх
 
 ```sh
-docker buildx build --platform linux/amd64 --load --tag arch-studio:offline .
-docker save -o arch-studio-amd64.tar arch-studio:offline
-sha256sum arch-studio-amd64.tar > arch-studio-amd64.tar.sha256
+docker buildx build --platform linux/amd64 --load --tag arch-studio:2.4.1 .
+docker save -o arch-studio-v2.4.1-amd64.tar arch-studio:2.4.1
+sha256sum arch-studio-v2.4.1-amd64.tar > arch-studio-v2.4.1-amd64.tar.sha256
 ```
 
-macOS дээр checksum үүсгэхдээ `shasum -a 256 arch-studio-amd64.tar > arch-studio-amd64.tar.sha256` ашиглаж болно.
+macOS дээр checksum үүсгэхдээ `shasum -a 256 arch-studio-v2.4.1-amd64.tar > arch-studio-v2.4.1-amd64.tar.sha256` ашиглаж болно.
 
 Offline серверт TAR, checksum болон docker-compose.yml файлыг хуулна.
 
 ```sh
-sha256sum -c arch-studio-amd64.tar.sha256
-docker load -i arch-studio-amd64.tar
+sha256sum -c arch-studio-v2.4.1-amd64.tar.sha256
+docker load -i arch-studio-v2.4.1-amd64.tar
 docker compose up -d --no-build --pull never
 docker compose ps
 curl -fsS http://127.0.0.1:8080/healthz
@@ -40,7 +42,7 @@ Source tree, dist/, nginx TAR-ийг offline серверт хуулна. dist/ 
 ```sh
 docker load -i nginx-alpine-amd64.tar
 test -s dist/index.html
-docker buildx build --platform linux/amd64 --network=none --load -f Dockerfile.offline --tag arch-studio:offline .
+docker buildx build --platform linux/amd64 --network=none --load -f Dockerfile.runtime --tag arch-studio:2.4.1 .
 docker compose up -d --no-build --pull never
 ```
 

@@ -1,6 +1,6 @@
 services:
   arch-studio:
-    image: arch-studio:offline
+    image: arch-studio:${ARCH_STUDIO_VERSION:-2.4.1}
     pull_policy: never
     restart: unless-stopped
     ports:

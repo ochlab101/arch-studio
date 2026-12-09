@@ -1,5 +1,15 @@
 # Release notes
 
+## 2.4.1 — 2026.12.09
+
+- Database болон тусгай component-ийн technology icon солиход үндсэн дүрс хадгалагдана.
+- Release, Docker image, source archive болон гарын авлагын нэршлийг Semantic Versioning-д нэгтгэв.
+- Сүлжээгүй суулгах, npm cache, Docker image, checksum, SBOM болон audit тайлан хэвээр.
+
+## 2.4.0
+
+- Linux AMD64 Docker release болон dependency cache бэлтгэх автоматжуулалт.
+
 ## 2.3.1 — 2026.12.01
 
 - Replaced the third-party favicon with an original Architect Studio logo mark and local favicon.
