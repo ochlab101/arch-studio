@@ -1,3 +1,4 @@
+import { createId } from "./id.js";
 import { architectureBuiltins, architectureDemo } from "./architecture-seed.js";
 import { builtins, demoPaper } from "../server/seed.mjs";
 const iso =
@@ -25,7 +26,7 @@ function read() {
       }
       if (!Array.isArray(db.projects)) {
         const project = {
-          id: crypto.randomUUID(),
+          id: createId(),
           name: "Миний одоогийн зургууд",
           createdAt: new Date().toISOString(),
         };
@@ -43,7 +44,7 @@ function read() {
     fail("Browser storage унших боломжгүй байна");
   }
   const now = new Date().toISOString(),
-    id = crypto.randomUUID(),
+    id = createId(),
     paper = {
       ...clone(iso ? architectureDemo : demoPaper),
       id,
@@ -52,7 +53,7 @@ function read() {
       updatedAt: now,
     };
   const project = {
-    id: crypto.randomUUID(),
+    id: createId(),
     name: "Миний одоогийн зургууд",
     createdAt: now,
   };
@@ -99,7 +100,7 @@ const readImage = (blob) =>
 export async function localApi(path, options = {}) {
   const method = (options.method || "GET").toUpperCase();
   if (path === "/api/assets" && method === "POST")
-    return { id: crypto.randomUUID(), url: await readImage(options.body) };
+    return { id: createId(), url: await readImage(options.body) };
   let data;
   try {
     data = options.body ? JSON.parse(options.body) : {};
@@ -114,7 +115,7 @@ export async function localApi(path, options = {}) {
     if (parts.length === 2 && method === "POST") {
       const name = String(data.name || "").trim();
       if (!name || name.length > 120) fail("Project нэр шаардлагатай");
-      const p = { id: crypto.randomUUID(), name, createdAt: now };
+      const p = { id: createId(), name, createdAt: now };
       db.projects.push(p);
       write(db);
       return clone(p);
@@ -134,7 +135,7 @@ export async function localApi(path, options = {}) {
       if (!project) {
         if (data.projectId) fail("Project олдсонгүй", 404);
         project = {
-          id: crypto.randomUUID(),
+          id: createId(),
           name: String(data.name || "Imported project").slice(0, 120),
           createdAt: now,
         };
@@ -144,7 +145,7 @@ export async function localApi(path, options = {}) {
         order = db.papers.filter((p) => p.projectId === project.id).length;
       for (const page of data.pages) {
         const p = {
-          id: crypto.randomUUID(),
+          id: createId(),
           projectId: project.id,
           order: order++,
           name: page.name.slice(0, 120) || "Page",
@@ -219,7 +220,7 @@ export async function localApi(path, options = {}) {
       let p = {
         projectId,
         order: db.papers.filter((p) => p.projectId === projectId).length,
-        id: crypto.randomUUID(),
+        id: createId(),
         name: data.name,
         description: data.description || "",
         nodes: data.nodes,
@@ -348,7 +349,7 @@ export async function localApi(path, options = {}) {
         if (!seen.has(k)) {
           db.components.push({
             ...c,
-            id: crypto.randomUUID(),
+            id: createId(),
             isBuiltin: false,
           });
           seen.add(k);
@@ -361,7 +362,7 @@ export async function localApi(path, options = {}) {
 
     if (parts.length === 2 && method === "POST") {
       if (!String(data.name || "").trim()) fail("Нэр шаардлагатай");
-      let c = { ...data, id: crypto.randomUUID(), isBuiltin: false };
+      let c = { ...data, id: createId(), isBuiltin: false };
       db.components.push(c);
       write(db);
       return clone(c);

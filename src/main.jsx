@@ -1,3 +1,4 @@
+import { createId } from "./id.js";
 import { comparisonCsv } from "./compare-csv.js";
 import { componentShape } from "./component-shape.js";
 import { arrangeLayers } from "./layers.js";
@@ -100,6 +101,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import "./style.css";
 
+const compactWorkspace = () => window.matchMedia("(max-width: 800px)").matches;
 const ISO_MODE =
   new URLSearchParams(window.location.search).get("mode") === "diagram";
 const EditorContext = createContext(null);
@@ -122,7 +124,7 @@ const COLORS = {
 const EDGE_COLORS = Object.fromEntries(
   Object.entries(COLORS).map(([k, v]) => [k, v.main]),
 );
-const uid = () => crypto.randomUUID();
+const uid = createId;
 const shallow = (v) => JSON.parse(JSON.stringify(v));
 const defaultEdgeData = () => ({
   color: "blue",
@@ -1002,8 +1004,8 @@ function FlowStudio() {
   );
   const [tool, setTool] = useState("select");
   const [connectFrom, setConnectFrom] = useState(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true),
-    [inspectorOpen, setInspectorOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !compactWorkspace()),
+    [inspectorOpen, setInspectorOpen] = useState(() => !compactWorkspace());
   const [saving, setSaving] = useState(false);
   const [historySize, setHistorySize] = useState({ undo: 0, redo: 0 });
   const [clipboardAvailable, setClipboardAvailable] = useState(false);
@@ -2836,8 +2838,12 @@ function FlowStudio() {
           <button
             className="toolbar-button"
             title="Toggle sidebar"
-            aria-label="Toggle sidebar"
-            onClick={() => setSidebarOpen((v) => !v)}
+            aria-label="Component library"
+            aria-expanded={sidebarOpen}
+            onClick={() => {
+              if (!sidebarOpen && compactWorkspace()) setInspectorOpen(false);
+              setSidebarOpen(!sidebarOpen);
+            }}
           >
             <Menu size={18} />
           </button>
@@ -2887,114 +2893,118 @@ function FlowStudio() {
             </details>
           </div>
           <div className="top-spacer" />
-          <div className={`save-status ${saveState}`}>
-            {saveState === "saving" ? (
-              <RefreshCw size={13} className="spin" />
-            ) : saveState === "error" ? (
-              <AlertCircle size={13} />
-            ) : saveState === "saved" ? (
-              <Check size={13} />
-            ) : (
-              <Cloud size={14} />
-            )}
-            <span>
-              {saveState === "saving"
-                ? "Saving…"
-                : saveState === "error"
-                  ? "Save failed"
-                  : saveState === "unsaved"
-                    ? "Unsaved"
-                    : "All changes saved"}
-            </span>
-          </div>
-          <button
-            className="button light"
-            title="Switch between Flow Studio and Isometric"
-            onClick={async () => {
-              if (await saveNow())
-                window.location.href = ISO_MODE ? "/" : "/?mode=diagram";
-            }}
-          >
-            {ISO_MODE ? "Switch to Flow" : "Switch to Isometric"}
-          </button>
-          <button
-            className="button light"
-            onClick={() => setShowCompare((v) => !v)}
-            disabled={!baseline}
-          >
-            {showCompare ? "Hide changes" : "Compare"}
-          </button>
-          <button
-            className="button light hide-mobile"
-            onClick={openHistory}
-            disabled={!activeId}
-          >
-            <History size={16} /> History
-          </button>
-          <details className="menu-wrap">
-            <summary className="button light">
-              <Download size={15} /> Export <ChevronDown size={14} />
-            </summary>
-            <div className="compact-menu">
-              <label>
-                Background{" "}
-                <select
-                  aria-label="Export background"
-                  value={exportBackground}
-                  onChange={(e) => setExportBackground(e.target.value)}
-                >
-                  <option value="transparent">Transparent</option>
-                  <option value="canvas">Canvas beige</option>
-                  <option value="blue">Light blue</option>
-                </select>
-              </label>
-              <button disabled={!activeId} onClick={exportJSON}>
-                JSON
-              </button>
-              <button disabled={!activeId} onClick={() => exportImage("svg")}>
-                SVG
-              </button>
-              <button disabled={!activeId} onClick={() => exportImage("png")}>
-                PNG
-              </button>
+          <div className="workspace-actions" role="group" aria-label="Workspace actions">
+            <div className={`save-status ${saveState}`} role="status" aria-live="polite">
+              {saveState === "saving" ? (
+                <RefreshCw size={13} className="spin" />
+              ) : saveState === "error" ? (
+                <AlertCircle size={13} />
+              ) : saveState === "saved" ? (
+                <Check size={13} />
+              ) : (
+                <Cloud size={14} />
+              )}
+              <span>
+                {saveState === "saving"
+                  ? "Saving…"
+                  : saveState === "error"
+                    ? "Save failed"
+                    : saveState === "unsaved"
+                      ? "Unsaved"
+                      : "All changes saved"}
+              </span>
             </div>
-          </details>
-          <details className="menu-wrap">
-            <summary className="button light" aria-label="Help">
-              <Info size={16} />
-            </summary>
-            <div className="compact-menu">
-              {[
-                ["help", "Help"],
-                ["release", "Release note"],
-                ["install", "Installation note"],
-                ["settings", "Settings"],
-              ].map(([id, label]) => (
-                <button
-                  key={id}
-                  onClick={(e) => {
-                    e.currentTarget.closest("details").open = false;
-                    setHelpTopic(id);
-                  }}
-                >
-                  {label}
+            <button
+              className="button light view-switch"
+              title="Switch between Flow Studio and Isometric"
+              onClick={async () => {
+                if (await saveNow())
+                  window.location.href = ISO_MODE ? "/" : "/?mode=diagram";
+              }}
+            >
+              <Workflow size={15} aria-hidden="true" />
+              {ISO_MODE ? "Flow" : "Isometric"}
+            </button>
+            <button
+              className="button light"
+              onClick={() => setShowCompare((v) => !v)}
+              disabled={!baseline}
+            >
+              {showCompare ? "Hide changes" : "Compare"}
+            </button>
+            <button
+              className="button light workspace-history"
+              aria-label="History"
+              onClick={openHistory}
+              disabled={!activeId}
+            >
+              <History size={16} /> <span>History</span>
+            </button>
+            <details className="menu-wrap">
+              <summary className="button light">
+                <Download size={15} /> Export <ChevronDown size={14} />
+              </summary>
+              <div className="compact-menu">
+                <label>
+                  Background{" "}
+                  <select
+                    aria-label="Export background"
+                    value={exportBackground}
+                    onChange={(e) => setExportBackground(e.target.value)}
+                  >
+                    <option value="transparent">Transparent</option>
+                    <option value="canvas">Canvas beige</option>
+                    <option value="blue">Light blue</option>
+                  </select>
+                </label>
+                <button disabled={!activeId} onClick={exportJSON}>
+                  JSON
                 </button>
-              ))}
-            </div>
-          </details>
-          <button
-            className="button primary"
-            disabled={!activeId || saving}
-            onClick={saveNow}
-          >
-            <Save size={15} /> Save
-          </button>
+                <button disabled={!activeId} onClick={() => exportImage("svg")}>
+                  SVG
+                </button>
+                <button disabled={!activeId} onClick={() => exportImage("png")}>
+                  PNG
+                </button>
+              </div>
+            </details>
+            <details className="menu-wrap">
+              <summary className="button light" aria-label="Help">
+                <Info size={16} />
+              </summary>
+              <div className="compact-menu">
+                {[
+                  ["help", "Help"],
+                  ["release", "Release note"],
+                  ["install", "Installation note"],
+                  ["settings", "Settings"],
+                ].map(([id, label]) => (
+                  <button
+                    key={id}
+                    onClick={(e) => {
+                      e.currentTarget.closest("details").open = false;
+                      setHelpTopic(id);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </details>
+            <button
+              className="button primary"
+              disabled={!activeId || saving}
+              onClick={saveNow}
+            >
+              <Save size={15} /> Save
+            </button>
+          </div>
         </header>
         <div
           className={`main-layout ${!sidebarOpen ? "sidebar-collapsed" : ""} ${!inspectorOpen ? "inspector-collapsed" : ""}`}
         >
           {sidebarOpen && (
-            <aside className="sidebar">
+            <aside className="sidebar" aria-label="Component library">
               <div className="library-header">
                 <div className="section-heading">
                   <span>
@@ -3077,16 +3087,25 @@ function FlowStudio() {
                               );
                               e.dataTransfer.effectAllowed = "copy";
                             }}
-                            onClick={() => addNode(c)}
                           >
-                            <IconGraphic component={c} />
-                            <div className="palette-info">
-                              <strong>{c.name}</strong>
-                              <span>{c.description || "Custom component"}</span>
-                            </div>
+                            <button
+                              type="button"
+                              className="palette-add"
+                              onClick={() => {
+                                addNode(c);
+                                if (compactWorkspace()) setSidebarOpen(false);
+                              }}
+                            >
+                              <IconGraphic component={c} />
+                              <span className="palette-info">
+                                <strong>{c.name}</strong>
+                                <span>{c.description || "Custom component"}</span>
+                              </span>
+                            </button>
                             <button
                               className="palette-edit"
                               title="Edit component"
+                              aria-label={`Edit ${c.name}`}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 editComponent(c);
@@ -3164,10 +3183,11 @@ function FlowStudio() {
           )}
           <main className="editor-area" ref={wrapperRef}>
             <div className="editor-toolbar">
-              <div className="tools-left">
+              <div className="tools-left" role="region" aria-label="Editor tools" tabIndex={0}>
                 <button
                   className={`toolbar-button ${tool === "select" ? "tool-active" : ""}`}
                   title="Select / drag"
+                  aria-pressed={tool === "select"}
                   onClick={() => {
                     setTool("select");
                     setConnectFrom(null);
@@ -3192,6 +3212,7 @@ function FlowStudio() {
                 <button
                   className={`toolbar-button ${panMode ? "tool-active" : ""}`}
                   title="Drag empty canvas to pan"
+                  aria-pressed={panMode}
                   onClick={() => setPanMode((v) => !v)}
                 >
                   <Grip size={16} />
@@ -3285,7 +3306,12 @@ function FlowStudio() {
               </div>
               <button
                 className="toolbar-button"
-                onClick={() => setInspectorOpen((x) => !x)}
+                onClick={() => {
+                  if (!inspectorOpen && compactWorkspace()) setSidebarOpen(false);
+                  setInspectorOpen(!inspectorOpen);
+                }}
+                aria-label="Properties"
+                aria-expanded={inspectorOpen}
                 title="Properties"
               >
                 {inspectorOpen ? (
@@ -3663,11 +3689,12 @@ function FlowStudio() {
             </section>
           )}
           {inspectorOpen && (
-            <aside className="inspector">
+            <aside className="inspector" aria-label="Properties">
               <div className="inspector-header">
                 <span>PROPERTIES</span>
                 <button
                   className="plain-icon"
+                  aria-label="Close properties"
                   onClick={() => setInspectorOpen(false)}
                 >
                   <X size={17} />

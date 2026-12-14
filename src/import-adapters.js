@@ -1,5 +1,6 @@
+import { createId } from "./id.js";
 import { inflateRaw } from "pako";
-const id = () => crypto.randomUUID();
+const id = () => createId();
 const numeric = (v, d = 0) =>
   v === null || v === undefined || v === ""
     ? d
